@@ -2,6 +2,7 @@ import * as DiffStats from "./diff-stats";
 import * as FileFilters from "./file-filters";
 import * as FileTree from "./file-tree";
 import * as FileContent from "./file-content";
+import * as NewUI from "./new-ui";
 import * as Storage from "./storage";
 import { FILE_TYPES, FILE_TYPE_LABELS } from "./file-types";
 
@@ -96,7 +97,9 @@ function isReady() {
   const path = window.location.pathname;
 
   return (
-    path?.includes("/pull/") && path?.includes("/files") && FileTree.isLoaded()
+    path?.includes("/pull/") &&
+    (path?.includes("/files") || path?.includes("/changes")) &&
+    (FileTree.isLoaded() || NewUI.isActive())
   );
 }
 
@@ -122,6 +125,11 @@ async function init() {
       }
 
       try {
+        if (NewUI.isActive()) {
+          NewUI.update();
+          return;
+        }
+
         updateFilterForm(onOwnerClick, onTypeClick);
         updateStats();
         filter();

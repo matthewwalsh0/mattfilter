@@ -1,6 +1,4 @@
-import { DiffStats } from "./diff-stats";
-
-const STATS_REGEX = /([\d,]+) additions? & ([\d,]+) deletions?/;
+import { DiffStats, parseStats } from "./diff-stats";
 
 export function getFileCount(): number {
   return getFileElements().length;
@@ -12,18 +10,15 @@ export function getStatsByPath(): Record<string, DiffStats> {
   for (const file of getFileElements()) {
     const path = file.getAttribute("data-file-path");
 
-    const match = [...file.querySelectorAll(".file-header .sr-only")]
-      .map((element) => element.textContent.match(STATS_REGEX))
+    const stats = [...file.querySelectorAll(".file-header .sr-only")]
+      .map((element) => parseStats(element.textContent))
       .find(Boolean);
 
-    if (!path || !match) {
+    if (!path || !stats) {
       continue;
     }
 
-    result[path] = {
-      additions: parseNumber(match[1]),
-      deletions: parseNumber(match[2]),
-    };
+    result[path] = stats;
   }
 
   return result;
@@ -42,10 +37,6 @@ function getFileElements() {
   return [
     ...document.querySelectorAll("copilot-diff-entry"),
   ] as HTMLElement[];
-}
-
-function parseNumber(value: string) {
-  return parseInt(value.replace(/,/g, ""), 10);
 }
 
 function setFileVisibility(file: HTMLElement, isVisible: boolean) {
