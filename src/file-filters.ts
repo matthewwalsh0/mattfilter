@@ -1,5 +1,10 @@
+import { DiffStatsByType, renderStats } from "./diff-stats";
+import { FileType, isFileType } from "./file-types";
+
 const ATTRIBUTE = "data-mattfilter";
 const ATTRIBUTE_OPTION = "data-mattfilter-option";
+const ATTRIBUTE_STATS = "data-mattfilter-stats";
+const ATTRIBUTE_TYPE = "data-mattfilter-type";
 
 export function isUpdated(): boolean {
   return Boolean(getContainer().querySelector("[" + ATTRIBUTE + "]"));
@@ -24,27 +29,88 @@ export function addHeader(text: string) {
 }
 
 export function addOption(text: string, key: string, onClick: () => void) {
-  const labelReference = [
-    ...getContainer().querySelectorAll(".SelectMenu-item"),
-  ].slice(-1)[0];
+  addCheckbox(text, ATTRIBUTE_OPTION, key, false, onClick);
+}
 
-  const label = labelReference.cloneNode(true);
-  label.removeChild([...label.childNodes].slice(-1)[0]);
-  label.appendChild(document.createTextNode(text));
+export function addTypeOption(
+  text: string,
+  type: FileType,
+  checked: boolean,
+  onClick: () => void
+) {
+  addCheckbox(text, ATTRIBUTE_TYPE, type, checked, onClick);
+}
 
-  const input = (label as HTMLElement).querySelector("input");
-  input.checked = false;
+export function getSelectedOwners(): string[] {
+  return getInputs(ATTRIBUTE_OPTION)
+    .filter((input) => input.checked)
+    .map((input) => input.getAttribute(ATTRIBUTE_OPTION));
+}
 
+export function getUncheckedTypes(): FileType[] {
+  return getInputs(ATTRIBUTE_TYPE)
+    .filter((input) => !input.checked)
+    .map((input) => input.getAttribute(ATTRIBUTE_TYPE))
+    .filter(isFileType);
+}
+
+export function getOwnerStatsKey(owner: string) {
+  return `${ATTRIBUTE_OPTION}:${owner}`;
+}
+
+export function getTypeStatsKey(type: FileType) {
+  return `${ATTRIBUTE_TYPE}:${type}`;
+}
+
+export function updateOptionStats(
+  key: string,
+  stats: DiffStatsByType,
+  types?: FileType[]
+) {
+  const container = [
+    ...document.querySelectorAll("[" + ATTRIBUTE_STATS + "]"),
+  ].find((element) => element.getAttribute(ATTRIBUTE_STATS) === key);
+
+  if (container) {
+    renderStats(container as HTMLElement, stats, types);
+  }
+}
+
+function addCheckbox(
+  text: string,
+  attribute: string,
+  key: string,
+  checked: boolean,
+  onClick: () => void
+) {
+  const label = document.createElement("label");
+  label.className = "SelectMenu-item";
+  label.setAttribute("role", "menuitem");
+
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.className = "mr-2";
+  input.checked = checked;
+  input.setAttribute(attribute, key);
   input.addEventListener("change", () => onClick());
-  input.setAttribute(ATTRIBUTE_OPTION, key);
+
+  const content = document.createElement("span");
+  content.textContent = text;
+
+  const stats = document.createElement("span");
+  stats.className = "d-block text-small color-fg-muted";
+  stats.setAttribute(ATTRIBUTE_STATS, `${attribute}:${key}`);
+  content.appendChild(stats);
+
+  label.append(input, content);
 
   getForm().appendChild(label);
 }
 
-export function getSelectedOwners(): string[] {
-  return [...document.querySelectorAll("[" + ATTRIBUTE_OPTION + "]")]
-    .filter((filter) => (filter as HTMLInputElement).checked)
-    .map((filter) => filter.getAttribute(ATTRIBUTE_OPTION));
+function getInputs(attribute: string): HTMLInputElement[] {
+  return [
+    ...document.querySelectorAll("[" + attribute + "]"),
+  ] as HTMLInputElement[];
 }
 
 function getForm() {

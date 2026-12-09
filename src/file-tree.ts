@@ -1,3 +1,5 @@
+import { FileType, getFileType } from "./file-types";
+
 export function isLoaded(): boolean {
   return Boolean(
     document.querySelector("[data-tree-entry-type='file'][data-codeowners]")
@@ -26,7 +28,26 @@ export function getFilesByOwner(): Record<string, string[]> {
   }, {});
 }
 
-export function filterFilesByOwner(owners: string[]): string[] {
+export function getFilesByType(): Record<FileType, string[]> {
+  const result: Record<FileType, string[]> = {
+    production: [],
+    snapshot: [],
+    test: [],
+  };
+
+  for (const file of getFileElements()) {
+    const path = getFilePath(file);
+    result[getFileType(path)].push(path);
+  }
+
+  return result;
+}
+
+export function getFileCount(): number {
+  return getFileElements().length;
+}
+
+export function filterFiles(owners: string[], hiddenTypes: FileType[]): string[] {
   const files = getFileElements();
 
   return files
@@ -34,8 +55,11 @@ export function filterFilesByOwner(owners: string[]): string[] {
       const path = getFilePath(file);
       const fileOwners = getFileOwners(file);
 
-      const isVisible =
+      const isOwnerVisible =
         owners.some((owner) => fileOwners.includes(owner)) || !owners.length;
+
+      const isTypeVisible = !hiddenTypes.includes(getFileType(path));
+      const isVisible = isOwnerVisible && isTypeVisible;
 
       setFileVisibility(file, isVisible);
 
